@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use App\Models\ClerkBalancing;
+use App\Models\Expense;
 use App\Models\Order;
+use App\Models\TillTransaction;
 
 class ShiftBalancingService
 {
@@ -61,7 +63,12 @@ class ShiftBalancingService
         $expectedCash = (clone $baseQuery)->sum('cash_amount');
         $expectedCard = (clone $baseQuery)->sum('card_amount');
 
-        $expectedTotal = $balancing->opening_amount + $expectedCash;
+        // Till movements: cash in adds, cash out and cash-paid expenses subtract.
+        $cashIn  = TillTransaction::where('shift_id', $balancing->id)->where('type', 'in')->sum('amount');
+        $cashOut = TillTransaction::where('shift_id', $balancing->id)->where('type', 'out')->sum('amount');
+        $expenses = Expense::where('shift_id', $balancing->id)->where('paid_from_till', true)->sum('amount');
+
+        $expectedTotal = $balancing->opening_amount + $expectedCash + $cashIn - $cashOut - $expenses;
         $rawVariance  = $physicalCash - $expectedTotal;
         $varianceType = match (true) {
             $rawVariance < 0 => 'shortage',

@@ -15,12 +15,18 @@
             <h1 class="text-4xl font-bold text-gray-900 mb-2">Shift & Till Management</h1>
             <p class="text-gray-600 text-sm">Shift records and cash reconciliation</p>
         </div>
+        <div class="flex items-center gap-3">
+        <a href="{{ route('clerk-balancings.eod') }}"
+           class="inline-flex items-center gap-2 bg-gray-100 hover:bg-gray-200 text-gray-700 px-5 py-3 rounded-lg font-semibold text-sm transition-colors">
+            <i class="fas fa-calendar-day"></i>End of Day
+        </a>
         @if(!$userOpenShift)
             <button onclick="openShiftModal()"
                     class="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-6 py-3 rounded-lg font-semibold text-sm transition-colors">
                 <i class="fas fa-play"></i>Open New Shift
             </button>
         @endif
+        </div>
     </div>
 
     {{-- Flash Messages --}}

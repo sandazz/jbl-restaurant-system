@@ -4,6 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreClerkBalancingRequest;
 use App\Models\ClerkBalancing;
+use App\Models\Expense;
+use App\Models\Order;
+use App\Models\TillTransaction;
 use App\Services\ShiftBalancingService;
 use Illuminate\Http\Request;
 
@@ -67,7 +70,18 @@ class ClerkBalancingController extends Controller
         $clerkBalancing->load('user');
         $modules = auth()->user()->role->modules()->get();
 
-        return view('modules.clerk-balancings.show', compact('clerkBalancing', 'modules'));
+        $tillTransactions = TillTransaction::where('shift_id', $clerkBalancing->id)->latest()->get();
+        $cashIn  = $tillTransactions->where('type', 'in')->sum('amount');
+        $cashOut = $tillTransactions->where('type', 'out')->sum('amount');
+        $tillExpenses = Expense::where('shift_id', $clerkBalancing->id)->where('paid_from_till', true)->sum('amount');
+
+        $serviceCharge = Order::where('shift_id', $clerkBalancing->id)
+            ->where('status', 'completed')
+            ->sum('service_charge_amount');
+
+        return view('modules.clerk-balancings.show', compact(
+            'clerkBalancing', 'modules', 'tillTransactions', 'cashIn', 'cashOut', 'tillExpenses', 'serviceCharge'
+        ));
     }
 
     /**
@@ -93,5 +107,42 @@ class ClerkBalancingController extends Controller
         return redirect()
             ->route('clerk-balancings.show', $closed)
             ->with('success', "Shift closed. Variance: {$closed->variance_type} of {$closed->variance}.");
+    }
+
+    /** GET /clerk-balancings/end-of-day?date=YYYY-MM-DD — daily totals incl. service charge. */
+    public function endOfDay(Request $request)
+    {
+        $date = $request->filled('date') ? $request->date('date') : now();
+        $day  = $date->toDateString();
+
+        $orders = Order::where('status', 'completed')
+            ->whereDate('printed_at', $day)
+            ->get();
+
+        $summary = [
+            'orders'         => $orders->count(),
+            'subtotal'       => $orders->sum('subtotal'),
+            'discounts'      => $orders->sum('discount_amount'),
+            'service_charge' => $orders->sum('service_charge_amount'),
+            'total'          => $orders->sum('total'),
+            'cash'           => $orders->sum('cash_amount'),
+            'card'           => $orders->sum('card_amount'),
+        ];
+
+        $serviceByType = $orders->groupBy('order_type')->map(fn ($g) => [
+            'orders'         => $g->count(),
+            'service_charge' => $g->sum('service_charge_amount'),
+        ]);
+
+        $cashIn   = TillTransaction::where('type', 'in')->whereDate('created_at', $day)->sum('amount');
+        $cashOut  = TillTransaction::where('type', 'out')->whereDate('created_at', $day)->sum('amount');
+        $expenses = Expense::whereDate('expense_date', $day)->sum('amount');
+
+        $shifts  = ClerkBalancing::with('user')->whereDate('shift_start', $day)->orderBy('shift_start')->get();
+        $modules = auth()->user()->role->modules()->get();
+
+        return view('modules.clerk-balancings.end-of-day', compact(
+            'date', 'summary', 'serviceByType', 'cashIn', 'cashOut', 'expenses', 'shifts', 'modules'
+        ));
     }
 }

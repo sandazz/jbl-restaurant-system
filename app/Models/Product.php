@@ -74,13 +74,12 @@ class Product extends Model
             return false;
         }
 
-        return $this->low_stock_limit > 0 && $this->quantity <= $this->low_stock_limit;
+        return $this->quantity <= (int) $this->low_stock_limit;
     }
 
     public function scopeLowStock($query)
     {
         return $query->where('is_unlimited_stock', false)
-            ->where('low_stock_limit', '>', 0)
             ->whereColumn('quantity', '<=', 'low_stock_limit')
             ->where('status', 'active');
     }

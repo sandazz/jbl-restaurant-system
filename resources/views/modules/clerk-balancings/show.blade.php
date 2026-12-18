@@ -93,6 +93,56 @@
         </div>
     </div>
 
+    {{-- Service charge + till activity --}}
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+            <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Total Service Charge</p>
+            <p class="text-2xl font-bold text-gray-900">LKR {{ number_format($serviceCharge, 2) }}</p>
+            <div class="w-8 h-1 rounded-full bg-amber-500 mt-4"></div>
+        </div>
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+            <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Cash In</p>
+            <p class="text-2xl font-bold text-green-600">+ LKR {{ number_format($cashIn, 2) }}</p>
+            <div class="w-8 h-1 rounded-full bg-green-500 mt-4"></div>
+        </div>
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+            <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Cash Out</p>
+            <p class="text-2xl font-bold text-red-600">- LKR {{ number_format($cashOut, 2) }}</p>
+            <div class="w-8 h-1 rounded-full bg-red-500 mt-4"></div>
+        </div>
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+            <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Expenses Paid From Till</p>
+            <p class="text-2xl font-bold text-red-600">- LKR {{ number_format($tillExpenses, 2) }}</p>
+            <div class="w-8 h-1 rounded-full bg-orange-500 mt-4"></div>
+        </div>
+    </div>
+
+    @if($tillTransactions->isNotEmpty())
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden mb-6">
+            <div class="px-6 py-4 border-b border-gray-200 bg-gray-50">
+                <h2 class="text-lg font-bold text-gray-900">Cash In / Cash Out</h2>
+            </div>
+            <table class="w-full text-sm">
+                <tbody class="divide-y divide-gray-100">
+                    @foreach($tillTransactions as $t)
+                        <tr>
+                            <td class="px-6 py-3 text-gray-500">{{ $t->created_at->format('d M Y H:i') }}</td>
+                            <td class="px-6 py-3">
+                                <span class="px-2 py-0.5 rounded-full text-xs font-semibold {{ $t->type === 'in' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700' }}">
+                                    {{ $t->type === 'in' ? 'Cash In' : 'Cash Out' }}
+                                </span>
+                            </td>
+                            <td class="px-6 py-3 text-gray-700">{{ $t->reason }}</td>
+                            <td class="px-6 py-3 text-right font-semibold {{ $t->type === 'in' ? 'text-green-600' : 'text-red-600' }}">
+                                {{ $t->type === 'in' ? '+' : '-' }} LKR {{ number_format($t->amount, 2) }}
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    @endif
+
     {{-- Shift Timeline Card --}}
     <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 mb-6">
         <h2 class="text-lg font-bold text-gray-900 mb-4">Shift Timeline</h2>

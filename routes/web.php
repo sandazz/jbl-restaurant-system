@@ -19,6 +19,8 @@ use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\TierDiscountController;
 use App\Http\Controllers\ClerkBalancingController;
 use App\Http\Controllers\RawMaterialController;
+use App\Http\Controllers\TillTransactionController;
+use App\Http\Controllers\ExpenseController;
 
 Route::get('/', function () {
     return redirect()->route('dashboard');
@@ -83,6 +85,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/pos/order/{order}/item/{item}', [PosController::class, 'removeItem'])->name('pos.item.remove');
     Route::put('/pos/order/{order}/item/{item}', [PosController::class, 'updateItem'])->name('pos.item.update');
     Route::post('/pos/order/{order}/hold', [PosController::class, 'holdOrder'])->name('pos.order.hold');
+    Route::post('/pos/order/{order}/resume', [PosController::class, 'resumeOrder'])->name('pos.order.resume');
     Route::post('/pos/order/{order}/complete', [PosController::class, 'completeOrder'])->name('pos.order.complete');
     Route::post('/pos/order/{order}/service-charge', [PosController::class, 'updateServiceCharge'])->name('pos.order.service_charge');
     Route::post('/pos/order/{order}/kot', [PosController::class, 'printKot'])->name('pos.order.kot');
@@ -134,6 +137,16 @@ Route::middleware('auth')->group(function () {
     // Audit Logs & EOD Report
     Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit.index');
     Route::get('/audit-logs/eod', [AuditLogController::class, 'eodReport'])->name('audit.eod');
+
+    // Till cash in / cash out
+    Route::post('/till/transactions', [TillTransactionController::class, 'store'])->name('till.store');
+    Route::get('/till/current', [TillTransactionController::class, 'current'])->name('till.current');
+
+    // Expense management
+    Route::resource('expenses', ExpenseController::class)->only(['index', 'store', 'destroy']);
+
+    // End-of-day summary (must precede the clerk-balancings resource)
+    Route::get('/clerk-balancings/end-of-day', [ClerkBalancingController::class, 'endOfDay'])->name('clerk-balancings.eod');
 
     // Cashier Shift Balancing
     Route::resource('clerk-balancings', ClerkBalancingController::class)

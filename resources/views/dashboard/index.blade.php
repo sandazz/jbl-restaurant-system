@@ -35,18 +35,18 @@
             transform: translateY(-5px);
             border-color: rgba(0,0,0,0.1);
         }
-        .module-card:nth-child(1)  { background: #fcc2c2; }
-        .module-card:nth-child(2)  { background: #c6e5fc; }
-        .module-card:nth-child(3)  { background: #c6f6d5; }
-        .module-card:nth-child(4)  { background: #fef08a; }
-        .module-card:nth-child(5)  { background: #e9d5ff; }
-        .module-card:nth-child(6)  { background: #99f6e4; }
-        .module-card:nth-child(7)  { background: #fed7aa; }
-        .module-card:nth-child(8)  { background: #fbcfe8; }
-        .module-card:nth-child(9)  { background: #c7d2fe; }
-        .module-card:nth-child(10) { background: #d9f99d; }
-        .module-card:nth-child(11) { background: #fca5a5; }
-        .module-card:nth-child(12) { background: #bfdbfe; }
+        .module-card:nth-child(12n+1) { background: #fcc2c2; }
+        .module-card:nth-child(12n+2) { background: #c6e5fc; }
+        .module-card:nth-child(12n+3) { background: #c6f6d5; }
+        .module-card:nth-child(12n+4) { background: #fef08a; }
+        .module-card:nth-child(12n+5) { background: #e9d5ff; }
+        .module-card:nth-child(12n+6) { background: #99f6e4; }
+        .module-card:nth-child(12n+7) { background: #fed7aa; }
+        .module-card:nth-child(12n+8) { background: #fbcfe8; }
+        .module-card:nth-child(12n+9) { background: #c7d2fe; }
+        .module-card:nth-child(12n+10) { background: #d9f99d; }
+        .module-card:nth-child(12n+11) { background: #fca5a5; }
+        .module-card:nth-child(12n) { background: #bfdbfe; }
 
         .module-icon {
             width: 50px; height: 50px;

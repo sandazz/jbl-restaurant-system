@@ -142,7 +142,7 @@ class PosController extends Controller
         $tokenNumber = $isTakeaway ? null : $this->generateTokenNumber();
 
         $order = Order::create([
-            'order_number' => 'ORD-' . Str::random(8),
+            'order_number' => $this->generateOrderNumber(),
             'token_number' => $tokenNumber,
             'table_id' => $validated['table_id'] ?? null,
             'customer_id' => $validated['customer_id'] ?? null,
@@ -150,7 +150,7 @@ class PosController extends Controller
             'customer_phone' => $validated['customer_phone'] ?? null,
             'user_id' => Auth::id(),
             'service_charge_enabled' => !$isTakeaway,
-            'service_charge_rate' => !$isTakeaway ? 10.00 : 0,
+            'service_charge_rate' => 10.00,
             'service_charge_amount' => 0,
             'order_type' => $validated['order_type'],
             'waiter_name' => $validated['waiter_name'] ?? ($user?->name ?? 'Unknown'),
@@ -346,6 +346,14 @@ class PosController extends Controller
         return response()->json(['success' => true, 'message' => 'Order held']);
     }
 
+    public function resumeOrder(Order $order)
+    {
+        if ($order->status === 'hold') {
+            $order->update(['status' => 'pending']);
+        }
+        return response()->json(['success' => true, 'message' => 'Order resumed']);
+    }
+
     public function completeOrder(Request $request, Order $order)
     {
         $validated = $request->validate([
@@ -415,8 +423,6 @@ class PosController extends Controller
 
         if ($pendingItems->isEmpty()) {
             return response()->json([
-                       'service_charge_enabled' => 'nullable|boolean',
-                       'service_charge_rate' => 'nullable|numeric|min:0|max:100',
                 'success' => false,
                 'message' => 'No new kitchen items to print.',
                 'order_number' => $order->order_number,
@@ -479,9 +485,29 @@ class PosController extends Controller
             'order_number' => $order->order_number,
             'token_number' => $order->token_number,
             'table_number' => $order->table?->table_number,
+            'order_type' => $order->order_type,
+            'customer_name' => $order->customer_name,
+            'held_at' => $order->updated_at,
             'items_count' => $order->items->count(),
             'total' => (float) $order->total,
         ]));
+    }
+
+    /**
+     * Meaningful order number: YYYYMMDD-#### (date + daily running sequence),
+     * e.g. 20261218-0001. Resets every day.
+     */
+    private function generateOrderNumber(): string
+    {
+        $prefix = now()->format('Ymd') . '-';
+
+        $last = Order::where('order_number', 'like', $prefix . '%')
+            ->orderByDesc('order_number')
+            ->value('order_number');
+
+        $next = $last ? ((int) substr($last, strlen($prefix))) + 1 : 1;
+
+        return $prefix . str_pad((string) $next, 4, '0', STR_PAD_LEFT);
     }
 
     private function generateTokenNumber(): string

@@ -11,7 +11,7 @@
         body { background: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; margin: 0; height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
 
         /* ── Layout ── */
-        .pos-grid { display: grid; grid-template-columns: 320px 1fr 520px; flex: 1; min-height: 0; }
+        .pos-grid { display: grid; grid-template-columns: 280px minmax(0, 1fr) minmax(560px, 42vw); flex: 1; min-height: 0; }
 
         /* ── Panels ── */
         .tables-panel  { background: #fff; border-right: 1px solid #e2e8f0; display: flex; flex-direction: column; overflow: hidden; }
@@ -93,6 +93,7 @@
             display: flex; align-items: center; padding: 10px 0;
             border-bottom: 1px solid #f1f5f9; gap: 8px;
         }
+        .bill-card { background:#fff; border:1px solid #e2e8f0; border-left:4px solid #dc2626; border-radius:10px; padding:8px 10px; box-shadow:0 1px 3px rgba(0,0,0,0.04); }
         .qty-btn {
             width: 26px; height: 26px; border: 1.5px solid #e2e8f0; border-radius: 6px;
             background: #f8fafc; cursor: pointer; font-size: 13px; font-weight: bold;
@@ -302,6 +303,9 @@
                 <h3 style="font-size:14px; font-weight:800; color:#0f172a; margin:0;">
                     <i class="fas fa-receipt" style="color:#dc2626; margin-right:6px;"></i>Order
                 </h3>
+                <button onclick="openTillModal()" style="font-size:10px; background:#dcfce7; color:#166534; border:none; padding:4px 8px; border-radius:6px; cursor:pointer; font-weight:700; margin-left:auto; margin-right:6px;">
+                    <i class="fas fa-exchange-alt" style="margin-right:2px;"></i>Cash In/Out
+                </button>
                 <button onclick="loadHeldOrders()" style="font-size:10px; background:#fef3c7; color:#92400e; border:none; padding:4px 8px; border-radius:6px; cursor:pointer; font-weight:700;">
                     <i class="fas fa-pause-circle" style="margin-right:2px;"></i>Held <span id="heldCount" style="background:#f59e0b;color:#fff;border-radius:8px;padding:0px 5px; font-size:9px;">0</span>
                 </button>
@@ -370,7 +374,7 @@
         </div>
 
         <!-- Zone 3: Order items (scrollable) - MAIN AREA -->
-        <div style="flex:1; overflow-y:auto; padding:12px 16px; background:#fafafa;" id="billItemsWrapper">
+        <div style="flex:1 1 auto; min-height:180px; overflow-y:auto; padding:12px 16px; background:#fafafa;" id="billItemsWrapper">
             <div id="billItems">
                 <div style="text-align:center; padding:48px 0; color:#cbd5e1;">
                     <i class="fas fa-utensils" style="font-size:36px; margin-bottom:12px; display:block;"></i>
@@ -380,23 +384,18 @@
         </div>
 
         <!-- Zone 4: Fixed bottom controls -->
-        <div style="border-top:1px solid #e2e8f0; padding:12px 16px; background:#fff; flex-shrink:0; display:flex; flex-direction:column; gap:8px;">
+        <div style="border-top:1px solid #e2e8f0; padding:10px 16px; background:#fff; flex:0 1 auto; max-height:46%; overflow-y:auto; display:flex; flex-direction:column; gap:6px;">
 
             <!-- Totals -->
             <div style="font-size:12px; display:flex; flex-direction:column; gap:4px;">
-                <div style="display:flex; justify-content:space-between; color:#64748b; font-size:11px;">
-                    <span>Subtotal</span>
-                    <span id="subtotalDisplay" style="font-weight:600; color:#374151;">Rs. 0.00</span>
-                </div>
-                {{-- Tier discount indicator --}}
-                <div id="tierDiscountBadge" style="display:none; align-items:center; gap:5px; font-size:10px; font-weight:600; color:#1d4ed8; background:#eff6ff; border:1px solid #bfdbfe; border-radius:5px; padding:3px 8px;">
-                    <i class="fas fa-tag" style="font-size:9px;"></i>
-                    <span></span>
-                </div>
-
-                <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px;">
-                    <span style="color:#64748b;">Discount</span>
-                    <div style="display:flex; gap:4px;">
+                {{-- Row 1: Subtotal + Discount --}}
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; font-size:11px;">
+                    <div style="display:flex; align-items:center; gap:6px; color:#64748b;">
+                        <span>Subtotal</span>
+                        <span id="subtotalDisplay" style="font-weight:700; color:#374151;">Rs. 0.00</span>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:4px;">
+                        <span style="color:#64748b;">Discount</span>
                         <select id="discountType" onchange="recalcTotal()"
                                 style="font-size:10px; border:1px solid #e2e8f0; border-radius:5px; padding:3px 6px; background:#f8fafc; outline:none; cursor:pointer;">
                             <option value="">None</option>
@@ -404,24 +403,28 @@
                             <option value="fixed">Rs</option>
                         </select>
                         <input type="number" id="discountValue" placeholder="0" min="0" oninput="recalcTotal()"
-                               style="width:50px; font-size:10px; border:1px solid #e2e8f0; border-radius:5px; padding:3px 6px; outline:none; background:#f8fafc;">
+                               style="width:60px; font-size:10px; border:1px solid #e2e8f0; border-radius:5px; padding:3px 6px; outline:none; background:#f8fafc;">
                     </div>
                 </div>
-                <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; margin-top:8px;">
-                    <span style="color:#64748b;">Service Charge</span>
+                {{-- Tier discount indicator --}}
+                <div id="tierDiscountBadge" style="display:none; align-items:center; gap:5px; font-size:10px; font-weight:600; color:#1d4ed8; background:#eff6ff; border:1px solid #bfdbfe; border-radius:5px; padding:3px 8px;">
+                    <i class="fas fa-tag" style="font-size:9px;"></i>
+                    <span></span>
+                </div>
+
+                {{-- Row 2: Service charge (enable, rate, amount) --}}
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; font-size:11px;">
                     <div style="display:flex; align-items:center; gap:8px;">
+                        <span style="color:#64748b;">Service Charge</span>
                         <label style="font-size:10px; color:#334155; display:flex; align-items:center; gap:4px;">
                             <input type="checkbox" id="serviceChargeEnabled" checked onchange="onServiceChargeInputChange()" style="width:14px; height:14px;">
                             <span>Enable</span>
                         </label>
-                           <input type="number" id="serviceChargeRate" value="10" min="0" max="100" step="0.1" oninput="recalcTotal()" onchange="onServiceChargeInputChange()"
+                        <input type="number" id="serviceChargeRate" value="10" min="0" max="100" step="0.1" oninput="recalcTotal()" onchange="onServiceChargeInputChange()"
                                style="width:50px; font-size:10px; border:1px solid #e2e8f0; border-radius:5px; padding:3px 6px; outline:none; background:#f8fafc;">
                         <span style="font-size:10px; color:#64748b;">%</span>
                     </div>
-                </div>
-                <div style="display:flex; justify-content:space-between; color:#64748b; font-size:11px; padding-top:4px;">
-                    <span>Service Charge Amount</span>
-                    <span id="serviceChargeDisplay" style="font-weight:600; color:#374151;">Rs. 0.00</span>
+                    <span id="serviceChargeDisplay" style="font-weight:700; color:#374151;">Rs. 0.00</span>
                 </div>
                 <div style="display:flex; justify-content:space-between; padding-top:4px; border-top:2px solid #f1f5f9; font-weight:700; font-size:14px; color:#dc2626;">
                     <span>Total</span>
@@ -430,34 +433,33 @@
             </div>
 
             <!-- Payment method (hidden until items exist) -->
-            <div id="paymentSection" style="display:none; padding:8px 0; border-top:1px solid #e2e8f0; border-bottom:1px solid #e2e8f0;">
-                <div style="font-size:9px; font-weight:800; text-transform:uppercase; letter-spacing:0.05em; color:#64748b; margin-bottom:6px;">Method</div>
-                <div style="display:flex; gap:5px; margin-bottom:8px;">
-                    <button class="pay-method-btn active" data-method="cash" onclick="selectPaymentMethod('cash')" style="flex:1; padding:6px 4px; font-size:10px;">
-                        <i class="fas fa-money-bill-wave" style="display:block; font-size:13px; margin-bottom:2px;"></i>Cash
+            <div id="paymentSection" style="display:none; padding:6px 0; border-top:1px solid #e2e8f0; border-bottom:1px solid #e2e8f0;">
+                <div style="display:flex; gap:5px; margin-bottom:6px;">
+                    <button class="pay-method-btn active" data-method="cash" onclick="selectPaymentMethod('cash')" style="flex:1; padding:6px 4px; font-size:10px; display:flex; align-items:center; justify-content:center; gap:5px;">
+                        <i class="fas fa-money-bill-wave" style="font-size:12px;"></i>Cash
                     </button>
-                    <button class="pay-method-btn" data-method="card" onclick="selectPaymentMethod('card')" style="flex:1; padding:6px 4px; font-size:10px;">
-                        <i class="fas fa-credit-card" style="display:block; font-size:13px; margin-bottom:2px;"></i>Card
+                    <button class="pay-method-btn" data-method="card" onclick="selectPaymentMethod('card')" style="flex:1; padding:6px 4px; font-size:10px; display:flex; align-items:center; justify-content:center; gap:5px;">
+                        <i class="fas fa-credit-card" style="font-size:12px;"></i>Card
                     </button>
-                    <button class="pay-method-btn" data-method="bank_transfer" onclick="selectPaymentMethod('bank_transfer')" style="flex:1; padding:6px 4px; font-size:10px;">
-                        <i class="fas fa-university" style="display:block; font-size:13px; margin-bottom:2px;"></i>Bank
+                    <button class="pay-method-btn" data-method="bank_transfer" onclick="selectPaymentMethod('bank_transfer')" style="flex:1; padding:6px 4px; font-size:10px; display:flex; align-items:center; justify-content:center; gap:5px;">
+                        <i class="fas fa-university" style="font-size:12px;"></i>Bank
                     </button>
-                    <button class="pay-method-btn" data-method="split" onclick="selectPaymentMethod('split')" style="flex:1; padding:6px 4px; font-size:10px;">
-                        <i class="fas fa-sitemap" style="display:block; font-size:13px; margin-bottom:2px;"></i>Split
+                    <button class="pay-method-btn" data-method="split" onclick="selectPaymentMethod('split')" style="flex:1; padding:6px 4px; font-size:10px; display:flex; align-items:center; justify-content:center; gap:5px;">
+                        <i class="fas fa-sitemap" style="font-size:12px;"></i>Split
                     </button>
                 </div>
                 <!-- Cash amount input -->
                 <div id="cashSection" style="display:flex; flex-direction:column; gap:4px;">
                     <div style="display:flex; gap:6px;">
-                        <div style="flex:1;">
-                            <label style="font-size:9px; font-weight:600; color:#64748b; display:block; margin-bottom:2px;">Paid</label>
+                        <div style="flex:1; display:flex; align-items:center; gap:6px;">
+                            <label style="font-size:10px; font-weight:700; color:#64748b; white-space:nowrap; margin:0;">Paid</label>
                             <input type="number" id="amountPaid" placeholder="0.00" min="0" oninput="updateChange()"
-                                   style="width:100%; font-size:11px; font-weight:700; border:1.5px solid #e2e8f0; border-radius:5px; padding:5px 6px; outline:none; box-sizing:border-box;"
+                                   style="flex:1; min-width:0; width:100%; font-size:11px; font-weight:700; border:1.5px solid #e2e8f0; border-radius:5px; padding:5px 6px; outline:none; box-sizing:border-box;"
                                    onfocus="this.style.borderColor='#dc2626'" onblur="this.style.borderColor=getAmountBorderColor()">
                         </div>
-                        <div style="flex:1;">
-                            <label style="font-size:9px; font-weight:600; color:#64748b; display:block; margin-bottom:2px;">Change</label>
-                            <div id="changeDisplay" style="font-size:12px; font-weight:700; color:#94a3b8; padding:5px 6px; background:#f8fafc; border-radius:5px; border:1px solid #e2e8f0; text-align:center;">Rs. 0.00</div>
+                        <div style="flex:1; display:flex; align-items:center; gap:6px;">
+                            <label style="font-size:10px; font-weight:700; color:#64748b; white-space:nowrap; margin:0;">Change</label>
+                            <div id="changeDisplay" style="flex:1; min-width:0; font-size:12px; font-weight:700; color:#94a3b8; padding:5px 6px; background:#f8fafc; border-radius:5px; border:1px solid #e2e8f0; text-align:center;">Rs. 0.00</div>
                         </div>
                     </div>
                     <div id="amountPaidError" style="display:none; font-size:10px; font-weight:600; color:#dc2626; padding:3px 4px; background:#fef2f2; border-radius:4px; border:1px solid #fecaca;">
@@ -467,31 +469,31 @@
                 </div>
                 <!-- Card amount display -->
                 <div id="cardSection" style="display:none; gap:6px;">
-                    <div style="flex:1;">
-                        <label style="font-size:9px; font-weight:600; color:#64748b; display:block; margin-bottom:2px;">Paid</label>
-                        <div id="cardPaidDisplay" style="font-size:12px; font-weight:700; color:#0f172a; padding:5px 6px; background:#f8fafc; border-radius:5px; border:1px solid #e2e8f0; text-align:center;">Rs. 0.00</div>
+                    <div style="flex:1; display:flex; align-items:center; gap:6px;">
+                            <label style="font-size:10px; font-weight:700; color:#64748b; white-space:nowrap; margin:0;">Paid</label>
+                        <div id="cardPaidDisplay" style="flex:1; min-width:0; font-size:12px; font-weight:700; color:#0f172a; padding:5px 6px; background:#f8fafc; border-radius:5px; border:1px solid #e2e8f0; text-align:center;">Rs. 0.00</div>
                     </div>
                 </div>
                 <!-- Split payment section -->
                 <div id="splitSection" style="display:none; flex-direction:column; gap:4px;">
                     <div style="display:flex; gap:6px;">
-                        <div style="flex:1;">
-                            <label style="font-size:9px; font-weight:600; color:#64748b; display:block; margin-bottom:2px;">Cash</label>
+                        <div style="flex:1; display:flex; align-items:center; gap:6px;">
+                            <label style="font-size:10px; font-weight:700; color:#64748b; white-space:nowrap; margin:0;">Cash</label>
                             <input type="number" id="splitCashAmount" placeholder="0.00" min="0" oninput="updateSplitTotal()"
-                                   style="width:100%; font-size:11px; font-weight:700; border:1.5px solid #e2e8f0; border-radius:5px; padding:5px 6px; outline:none; box-sizing:border-box;"
+                                   style="flex:1; min-width:0; width:100%; font-size:11px; font-weight:700; border:1.5px solid #e2e8f0; border-radius:5px; padding:5px 6px; outline:none; box-sizing:border-box;"
                                    onfocus="this.style.borderColor='#dc2626'" onblur="this.style.borderColor='#e2e8f0'">
                         </div>
-                        <div style="flex:1;">
-                            <label style="font-size:9px; font-weight:600; color:#64748b; display:block; margin-bottom:2px;">Card</label>
+                        <div style="flex:1; display:flex; align-items:center; gap:6px;">
+                            <label style="font-size:10px; font-weight:700; color:#64748b; white-space:nowrap; margin:0;">Card</label>
                             <input type="number" id="splitCardAmount" placeholder="0.00" min="0" oninput="updateSplitTotal()"
-                                   style="width:100%; font-size:11px; font-weight:700; border:1.5px solid #e2e8f0; border-radius:5px; padding:5px 6px; outline:none; box-sizing:border-box;"
+                                   style="flex:1; min-width:0; width:100%; font-size:11px; font-weight:700; border:1.5px solid #e2e8f0; border-radius:5px; padding:5px 6px; outline:none; box-sizing:border-box;"
                                    onfocus="this.style.borderColor='#dc2626'" onblur="this.style.borderColor='#e2e8f0'">
                         </div>
                     </div>
                     <div style="display:flex; gap:6px;">
-                        <div style="flex:1;">
-                            <label style="font-size:9px; font-weight:600; color:#64748b; display:block; margin-bottom:2px;">Total Paid</label>
-                            <div id="splitTotalDisplay" style="font-size:12px; font-weight:700; color:#0f172a; padding:5px 6px; background:#f8fafc; border-radius:5px; border:1px solid #e2e8f0; text-align:center;">Rs. 0.00</div>
+                        <div style="flex:1; display:flex; align-items:center; gap:6px;">
+                            <label style="font-size:10px; font-weight:700; color:#64748b; white-space:nowrap; margin:0;">Total Paid</label>
+                            <div id="splitTotalDisplay" style="flex:1; min-width:0; font-size:12px; font-weight:700; color:#0f172a; padding:5px 6px; background:#f8fafc; border-radius:5px; border:1px solid #e2e8f0; text-align:center;">Rs. 0.00</div>
                         </div>
                     </div>
                     <div id="splitError" style="display:none; font-size:10px; font-weight:600; color:#dc2626; padding:3px 4px; background:#fef2f2; border-radius:4px; border:1px solid #fecaca;">
@@ -580,6 +582,29 @@
             <button onclick="closeModal('heldOrdersModal')" style="background:none; border:none; font-size:22px; cursor:pointer; color:#94a3b8;">&times;</button>
         </div>
         <div id="heldOrdersList" style="display:flex; flex-direction:column; gap:10px; max-height:400px; overflow-y:auto;"></div>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════
+     MODAL: Till Cash In / Cash Out
+══════════════════════════════════════════════════ -->
+<div id="tillModal" class="modal-overlay">
+    <div class="modal-box" style="max-width:380px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+            <h2 style="font-size:18px; font-weight:800; color:#0f172a; margin:0;"><i class="fas fa-exchange-alt" style="color:#16a34a; margin-right:6px;"></i>Till Cash In / Out</h2>
+            <button onclick="closeModal('tillModal')" style="background:none; border:none; font-size:22px; cursor:pointer; color:#94a3b8;">&times;</button>
+        </div>
+        <div id="tillSummary" style="font-size:11px; color:#64748b; margin-bottom:12px;"></div>
+        <div style="display:flex; gap:8px; margin-bottom:12px;">
+            <button type="button" id="tillTypeIn" onclick="setTillType('in')" class="btn-green" style="flex:1; padding:8px;">Cash In</button>
+            <button type="button" id="tillTypeOut" onclick="setTillType('out')" class="btn-secondary" style="flex:1; padding:8px;">Cash Out</button>
+        </div>
+        <input type="number" id="tillAmount" min="0.01" step="0.01" placeholder="Amount (Rs.)" style="width:100%; box-sizing:border-box; border:1.5px solid #e2e8f0; border-radius:8px; padding:10px; font-size:14px; margin-bottom:8px;">
+        <input type="text" id="tillReason" maxlength="255" placeholder="Reason (e.g. float top-up, supplier payment)" style="width:100%; box-sizing:border-box; border:1.5px solid #e2e8f0; border-radius:8px; padding:10px; font-size:13px; margin-bottom:14px;">
+        <div style="display:flex; gap:10px;">
+            <button onclick="closeModal('tillModal')" class="btn-secondary" style="flex:1;">Cancel</button>
+            <button onclick="submitTill()" class="btn-primary" style="flex:1;">Record</button>
+        </div>
     </div>
 </div>
 
@@ -1298,7 +1323,7 @@
                 items: [],
                 subtotal: 0,
                 total: 0,
-                service_charge_enabled: true,
+                service_charge_enabled: orderType !== 'takeaway',
                 service_charge_rate: 10,
                 service_charge_amount: 0,
                 discount_amount: 0,
@@ -1311,7 +1336,8 @@
                 table_name: null
             };
 
-            document.getElementById('serviceChargeEnabled').checked = true;
+            // Takeaway orders carry no service charge by default (cashier can still tick it).
+            document.getElementById('serviceChargeEnabled').checked = orderType !== 'takeaway';
             document.getElementById('serviceChargeRate').value = 10;
             renderTableView();
             renderBill();
@@ -1809,6 +1835,7 @@
     }
 
     function renderBill() {
+        document.getElementById('billItems').style.cssText = '';
         if (!currentOrder || !currentOrder.items) {
             document.getElementById('billItems').innerHTML = '<div style="text-align:center; padding:48px 0; color:#cbd5e1;"><i class="fas fa-utensils" style="font-size:36px; margin-bottom:12px; display:block;"></i><p style="font-size:13px; margin:0;">Select a table or create takeaway order</p></div>';
             setBottomControls(false);
@@ -1819,6 +1846,7 @@
         const hasItems = currentOrder.items && currentOrder.items.length > 0;
 
         if (!hasItems) {
+            document.getElementById('billItems').style.cssText = '';
             document.getElementById('billItems').innerHTML =
                 '<p style="text-align:center; color:#94a3b8; font-size:13px; padding:32px 0;"><i class="fas fa-plus-circle" style="display:block; font-size:24px; margin-bottom:8px;"></i>No items yet — tap a product</p>';
         } else {
@@ -1844,24 +1872,29 @@
                         + '</div>';
                 }
 
-                return '<div class="bill-item" style="align-items:flex-start;">'
-                    + thumbHtml
+                const accents = ['#dc2626', '#2563eb', '#16a34a', '#d97706', '#7c3aed', '#0d9488'];
+                const accent  = accents[index % accents.length];
+
+                return '<div class="bill-card" style="border-left-color:' + accent + ';">'
+                    + '<div style="display:flex; align-items:flex-start; gap:8px;">'
+                    + thumbHtml.replace('margin-right:10px;', 'margin-right:0;').replace(/48px/g, '38px')
                     + '<div style="flex:1; min-width:0;">'
-                    + '<p style="font-size:13px; font-weight:700; color:#0f172a; margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + escapeHtml(item.product_name) + '</p>'
-                    + '<p style="font-size:11px; color:#94a3b8; margin:2px 0 0;">Rs. ' + item.unit_price.toFixed(2) + ' each</p>'
+                    + '<p style="font-size:12px; font-weight:700; color:#0f172a; margin:0; line-height:1.25; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;">' + escapeHtml(item.product_name) + '</p>'
+                    + '<p style="font-size:10px; color:#94a3b8; margin:2px 0 0;">Rs. ' + item.unit_price.toFixed(2) + ' each</p>'
                     + noteHtml
-                    + '</div>'
-                    + '<div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">'
+                    + '</div></div>'
+                    + '<div style="display:flex; align-items:center; justify-content:space-between; margin-top:8px;">'
+                    + '<div style="display:flex; align-items:center; gap:4px;">'
                     + decBtn
-                    + '<span style="min-width:22px; text-align:center; font-size:13px; font-weight:800; color:#0f172a;">' + item.quantity + '</span>'
+                    + '<span style="min-width:20px; text-align:center; font-size:13px; font-weight:800; color:#0f172a;">' + item.quantity + '</span>'
                     + incBtn
                     + '</div>'
-                    + '<div style="min-width:72px; text-align:right; flex-shrink:0;">'
-                    + '<p style="font-size:13px; font-weight:800; color:#0f172a; margin:0;">Rs. ' + item.subtotal.toFixed(2) + '</p>'
-                    + removeBtn
+                    + '<p style="font-size:13px; font-weight:800; color:' + accent + '; margin:0;">Rs. ' + item.subtotal.toFixed(2) + '</p>'
                     + '</div>'
+                    + '<div style="text-align:right;">' + removeBtn + '</div>'
                     + '</div>';
             }).join('');
+            document.getElementById('billItems').style.cssText = 'display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:8px; align-items:start;';
         }
 
         // Totals
@@ -2587,6 +2620,47 @@
     // HELD ORDERS
     // ═══════════════════════════════════════════
 
+    // ═══════════════════════════════════════════
+    // TILL CASH IN / OUT
+    // ═══════════════════════════════════════════
+    let tillType = 'in';
+
+    function setTillType(t) {
+        tillType = t;
+        document.getElementById('tillTypeIn').className  = t === 'in'  ? 'btn-green' : 'btn-secondary';
+        document.getElementById('tillTypeOut').className = t === 'out' ? 'btn-primary' : 'btn-secondary';
+    }
+
+    async function openTillModal() {
+        if (!hasOpenShift) { showShiftAlert(); return; }
+        setTillType('in');
+        document.getElementById('tillAmount').value = '';
+        document.getElementById('tillReason').value = '';
+        try {
+            const d = await (await fetch('{{ route("till.current") }}')).json();
+            document.getElementById('tillSummary').textContent = d.open
+                ? 'This shift: Cash in Rs. ' + d.cash_in.toFixed(2) + ' · Cash out Rs. ' + d.cash_out.toFixed(2)
+                : '';
+        } catch (e) { document.getElementById('tillSummary').textContent = ''; }
+        openModal('tillModal');
+    }
+
+    async function submitTill() {
+        const amount = parseFloat(document.getElementById('tillAmount').value);
+        const reason = document.getElementById('tillReason').value.trim();
+        if (!(amount > 0)) { toast('Enter a valid amount', 'error'); return; }
+        if (!reason)       { toast('Enter a reason', 'error'); return; }
+        const res = await fetch('{{ route("till.store") }}', {
+            method: 'POST',
+            headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({ type: tillType, amount: amount, reason: reason })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) { toast(data.message || 'Could not record transaction', 'error'); return; }
+        closeModal('tillModal');
+        toast(data.message, 'success');
+    }
+
     async function holdCurrentOrder() {
         if (!currentOrder || !currentOrder.id) return;
         await fetch('{{ route("pos.order.hold", ":id") }}'.replace(':id', currentOrder.id), {
@@ -2633,7 +2707,11 @@
                         + '<div style="display:flex; justify-content:space-between; align-items:flex-start;">'
                         + '<div>'
                         + '<p style="font-size:13px; font-weight:800; color:#0f172a; margin:0;">' + o.order_number + (o.token_number ? ' <span style="font-size:11px; color:#7c3aed; margin-left:4px;">(' + o.token_number + ')</span>' : '') + '</p>'
-                        + '<p style="font-size:12px; color:#64748b; margin:3px 0 0;">Table ' + (o.table_number || '—') + ' &nbsp;&middot;&nbsp; ' + o.items_count + ' item' + (o.items_count !== 1 ? 's' : '') + '</p>'
+                        + '<p style="font-size:12px; color:#64748b; margin:3px 0 0;">'
+                        + (o.table_number ? 'Table ' + o.table_number : (o.order_type || 'order').replace('_', ' '))
+                        + (o.customer_name ? ' &nbsp;&middot;&nbsp; ' + o.customer_name : '')
+                        + ' &nbsp;&middot;&nbsp; ' + o.items_count + ' item' + (o.items_count !== 1 ? 's' : '') + '</p>'
+                        + '<p style="font-size:10px; color:#94a3b8; margin:2px 0 0;">Held at ' + (o.held_at ? new Date(o.held_at).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) : '') + '</p>'
                         + '</div>'
                         + '<span style="font-size:14px; font-weight:900; color:#dc2626;">Rs. ' + o.total.toFixed(2) + '</span>'
                         + '</div></div>';
@@ -2647,13 +2725,21 @@
     }
 
     async function resumeOrder(orderId) {
+        // Take the order off hold so it leaves the held list and can be held again later.
+        await fetch('{{ route("pos.order.resume", ":id") }}'.replace(':id', orderId), {
+            method: 'POST',
+            headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' }
+        });
         const res    = await fetch('{{ route("pos.order.show", ":id") }}'.replace(':id', orderId));
         currentOrder = await res.json();
+        document.getElementById('serviceChargeEnabled').checked = currentOrder.service_charge_enabled !== false;
+        document.getElementById('serviceChargeRate').value = currentOrder.service_charge_rate || 10;
         currentTable = allTables.find(function(t) { return t.id === currentOrder.table_id; }) || null;
         renderTableView();
         renderBill();
         closeModal('heldOrdersModal');
         await loadTables();
+        updateHeldOrdersBadge();
         toast('Order resumed');
     }
 
@@ -2710,6 +2796,7 @@
         const discountBadge = document.getElementById('tierDiscountBadge');
         if (discountBadge) discountBadge.style.display = 'none';
 
+        document.getElementById('billItems').style.cssText = '';
         document.getElementById('billItems').innerHTML = '<div style="text-align:center; padding:48px 0; color:#cbd5e1;"><i class="fas fa-utensils" style="font-size:36px; margin-bottom:12px; display:block;"></i><p style="font-size:13px; margin:0;">Select a table or create takeaway order</p></div>';
         document.getElementById('selectedTableLabel').innerHTML = '<i class="fas fa-arrow-left" style="font-size:11px; margin-right:4px;"></i>Select a table or create takeaway order';
         document.getElementById('customerInfoToggle').style.display     = 'none';
